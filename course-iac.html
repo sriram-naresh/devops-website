@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infrastructure as Code - DevOps Tutorial</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .course-detail-page {
+            background: #f8f9fa;
+            padding: 3rem 0;
+            min-height: 100vh;
+        }
+
+        .course-detail-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .course-detail-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+        }
+
+        .course-detail-header h1 {
+            margin: 0 0 1rem 0;
+            font-size: 2.5rem;
+        }
+
+        .course-detail-header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+            margin: 0;
+        }
+
+        .back-button {
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            padding: 0.7rem 1.5rem;
+            background: white;
+            color: var(--primary-color);
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            transition: transform 0.3s ease;
+        }
+
+        .back-button:hover {
+            transform: translateX(-3px);
+        }
+
+        .course-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .login-warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 1.5rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .login-warning a {
+            color: var(--primary-color);
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .course-detail-header h1 {
+                font-size: 1.8rem;
+            }
+
+            .course-content {
+                padding: 1rem;
+            }
+
+            .course-detail-container {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">DevOps Academy</div>
+            <ul class="nav-links">
+                <li><a href="index.html#home">Home</a></li>
+                <li><a href="index.html#courses">Courses</a></li>
+                <li><a href="index.html#tools">Tools</a></li>
+                <li><a href="index.html#resources">Resources</a></li>
+                <li><a href="index.html#contact">Contact</a></li>
+                <li><a href="login.html">Login</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="course-detail-page">
+        <div class="course-detail-container">
+            <a href="index.html#courses" class="back-button">← Back to Courses</a>
+
+            <div class="course-detail-header">
+                <h1>🔐 Infrastructure as Code</h1>
+                <p>Master Terraform and Ansible for production-ready infrastructure management</p>
+            </div>
+
+            <div id="loginCheck"></div>
+
+            <div class="course-content" id="courseContent">
+                Loading content...
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 DevOps Academy. All rights reserved.</p>
+            <div class="social-links">
+                <a href="#">Twitter</a>
+                <a href="#">LinkedIn</a>
+                <a href="#">GitHub</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Check if user is logged in
+        const loggedInUser = localStorage.getItem('loggedInUser');
+        const loginCheckDiv = document.getElementById('loginCheck');
+        const courseContent = document.getElementById('courseContent');
+
+        if (!loggedInUser) {
+            loginCheckDiv.innerHTML = `
+                <div class="login-warning">
+                    ⚠️ Please <a href="login.html">log in</a> to view this course content.
+                </div>
+            `;
+            courseContent.textContent = 'Course content is available only to logged-in users.';
+        } else {
+            // User is logged in, fetch and load the terraform tutorial content
+            fetch('terraform-tutorial.txt')
+                .then(response => response.text())
+                .then(data => {
+                    // Display the raw text content
+                    courseContent.textContent = data;
+                    console.log('Terraform tutorial loaded successfully');
+                })
+                .catch(error => {
+                    console.error('Error loading tutorial:', error);
+                    courseContent.textContent = 'Error loading course content. Please try again.';
+                });
+        }
+
+        // Update nav auth link
+        const loginLink = document.querySelector('a[href="login.html"]');
+        if (loggedInUser) {
+            loginLink.textContent = 'Logout';
+            loginLink.href = '#';
+            loginLink.addEventListener('click', function(e) {
+                e.preventDefault();
+                localStorage.removeItem('loggedInUser');
+                location.reload();
+            });
+        }
+
+        console.log('Course IAC page loaded. User logged in:', loggedInUser ? 'Yes' : 'No');
+    </script>
+</body>
+</html>

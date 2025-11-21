@@ -1,0 +1,29 @@
+# IDE and Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node modules (if added later)
+node_modules/
+npm-debug.log
+
+# Environment variables
+.env
+.env.local
+
+# Build artifacts
+dist/
+build/
+
+# Logs
+logs/
+*.log
+
+# Docker
+.docker/

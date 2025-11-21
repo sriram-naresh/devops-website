@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevOps Tutorial - Learn DevOps from Scratch</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">DevOps Academy</div>
+            <ul class="nav-links">
+                <li><a href="#home">Home</a></li>
+                <li><a href="#courses">Courses</a></li>
+                <li><a href="#tools">Tools</a></li>
+                <li><a href="#resources">Resources</a></li>
+                <li><a href="#contact">Contact</a></li>
+                <li><a href="login.html">Login</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <h1>Master DevOps Engineering</h1>
+            <p>Learn continuous integration, deployment, and modern cloud infrastructure</p>
+            <button class="cta-button">Start Learning</button>
+            <button class="automation-btn" id="infraAutomationBtn">Infra Automation</button>
+        </div>
+        <div class="hero-image">
+            <div class="illustration">🚀</div>
+        </div>
+    </section>
+
+    <!-- Courses Section -->
+    <section id="courses" class="courses">
+        <div class="container">
+            <h2>Our Courses</h2>
+            <div class="course-grid">
+                <div class="course-card">
+                    <div class="course-icon">📦</div>
+                    <h3>Docker Fundamentals</h3>
+                    <p>Learn containerization with Docker. Understand images, containers, and Docker Compose.</p>
+                    <ul>
+                        <li>Docker basics</li>
+                        <li>Creating images</li>
+                        <li>Docker networking</li>
+                        <li>Docker volumes</li>
+                    </ul>
+                    <button class="enroll-btn">Enroll Now</button>
+                </div>
+
+                <div class="course-card">
+                    <div class="course-icon">⚙️</div>
+                    <h3>Kubernetes Essentials</h3>
+                    <p>Master container orchestration with Kubernetes. Deploy and manage applications at scale.</p>
+                    <ul>
+                        <li>K8s architecture</li>
+                        <li>Pods & Services</li>
+                        <li>Deployments</li>
+                        <li>ConfigMaps & Secrets</li>
+                    </ul>
+                    <button class="enroll-btn">Enroll Now</button>
+                </div>
+
+                <div class="course-card">
+                    <div class="course-icon">🔄</div>
+                    <h3>CI/CD Pipelines</h3>
+                    <p>Build automated deployment pipelines with Jenkins, GitLab CI, and GitHub Actions.</p>
+                    <ul>
+                        <li>Jenkins pipeline</li>
+                        <li>GitHub Actions</li>
+                        <li>GitLab CI/CD</li>
+                        <li>Build automation</li>
+                    </ul>
+                    <button class="enroll-btn">Enroll Now</button>
+                </div>
+
+                <div class="course-card">
+                    <div class="course-icon">☁️</div>
+                    <h3>Cloud Platforms</h3>
+                    <p>Deploy on AWS, Azure, and GCP. Learn cloud-native architectures and best practices.</p>
+                    <ul>
+                        <li>AWS essentials</li>
+                        <li>Azure fundamentals</li>
+                        <li>GCP basics</li>
+                        <li>Cloud migration</li>
+                    </ul>
+                    <button class="enroll-btn">Enroll Now</button>
+                </div>
+
+                <div class="course-card">
+                    <div class="course-icon">📊</div>
+                    <h3>Monitoring & Logging</h3>
+                    <p>Monitor applications with Prometheus, Grafana, ELK Stack, and DataDog.</p>
+                    <ul>
+                        <li>Prometheus setup</li>
+                        <li>Grafana dashboards</li>
+                        <li>ELK Stack</li>
+                        <li>Alerting</li>
+                    </ul>
+                    <button class="enroll-btn">Enroll Now</button>
+                </div>
+
+                <div class="course-card">
+                    <div class="course-icon">🔐</div>
+                    <h3>Infrastructure as Code</h3>
+                    <p>Write infrastructure with Terraform and Ansible. Manage configs as code.</p>
+                    <ul>
+                        <li>Terraform basics</li>
+                        <li>Ansible playbooks</li>
+                        <li>State management</li>
+                        <li>Best practices</li>
+                    </ul>
+                    <button class="enroll-btn" onclick="window.location.href='course-iac.html'">View Course</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tools Section -->
+    <section id="tools" class="tools">
+        <div class="container">
+            <h2>Essential DevOps Tools</h2>
+            <div class="tools-grid">
+                <div class="tool-item">
+                    <h4>Docker</h4>
+                    <p>Container platform</p>
+                </div>
+                <div class="tool-item">
+                    <h4>Kubernetes</h4>
+                    <p>Orchestration</p>
+                </div>
+                <div class="tool-item">
+                    <h4>Jenkins</h4>
+                    <p>CI/CD automation</p>
+                </div>
+                <div class="tool-item">
+                    <h4>GitLab</h4>
+                    <p>DevOps platform</p>
+                </div>
+                <div class="tool-item">
+                    <h4>Terraform</h4>
+                    <p>IaC tool</p>
+                </div>
+                <div class="tool-item">
+                    <h4>Ansible</h4>
+                    <p>Configuration mgmt</p>
+                </div>
+                <div class="tool-item">
+                    <h4>Prometheus</h4>
+                    <p>Monitoring</p>
+                </div>
+                <div class="tool-item">
+                    <h4>Grafana</h4>
+                    <p>Visualization</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Resources Section -->
+    <section id="resources" class="resources">
+        <div class="container">
+            <h2>Learning Resources</h2>
+            <div class="resources-grid">
+                <div class="resource-card">
+                    <h3>📚 Documentation</h3>
+                    <p>Access comprehensive guides and documentation for all major DevOps tools.</p>
+                    <a href="#" class="resource-link">View Docs →</a>
+                </div>
+                <div class="resource-card">
+                    <h3>🎥 Video Tutorials</h3>
+                    <p>Watch step-by-step video guides to master DevOps concepts and tools.</p>
+                    <a href="#" class="resource-link">Watch Videos →</a>
+                </div>
+                <div class="resource-card">
+                    <h3>💻 Hands-on Labs</h3>
+                    <p>Practice with real-world scenarios in our interactive lab environment.</p>
+                    <a href="#" class="resource-link">Start Lab →</a>
+                </div>
+                <div class="resource-card">
+                    <h3>🏆 Certifications</h3>
+                    <p>Earn industry-recognized certifications to boost your DevOps career.</p>
+                    <a href="#" class="resource-link">Get Certified →</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact">
+        <div class="container">
+            <h2>Get in Touch</h2>
+            <form class="contact-form" id="contactForm">
+                <input type="text" placeholder="Your Name" required>
+                <input type="email" placeholder="Your Email" required>
+                <textarea placeholder="Your Message" rows="5" required></textarea>
+                <button type="submit" class="submit-btn">Send Message</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 DevOps Academy. All rights reserved.</p>
+            <div class="social-links">
+                <a href="#">Twitter</a>
+                <a href="#">LinkedIn</a>
+                <a href="#">GitHub</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Infra Automation Modal -->
+    <div id="automationModal" class="automation-modal" style="display:none;">
+        <div class="automation-modal-content">
+            <span class="automation-close" id="automationClose">&times;</span>
+            <h2>Select Automation Tool</h2>
+            <div class="automation-options">
+                <button class="automation-option" id="terraformBtn">Terraform Automation</button>
+                <button class="automation-option" id="ansibleBtn">Ansible Automation</button>
+                <button class="automation-option" id="cloudformationBtn">CloudFormation Automation</button>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

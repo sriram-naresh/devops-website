@@ -1,0 +1,418 @@
+# Infrastructure as Code — Terraform + Ansible (practical guide)
+
+Nice brief: you want a compact, practical playbook for “Terraform + Ansible = infra as code + config as code.” Below is a usable guide with folder layout, concrete examples, commands, and best practices you can copy into a repo and iterate on.
+
+---
+
+# 1) Repo layout (recommended)
+
+```
+infrastructure/
+├─ terraform/
+│  ├─ envs/
+│  │  ├─ dev/
+│  │  │  ├─ backend.tf
+│  │  │  ├─ main.tf
+│  │  │  ├─ variables.tf
+│  │  │  └─ outputs.tf
+│  ├─ modules/
+│  │  ├─ vpc/
+│  │  ├─ eks/
+│  │  └─ rds/
+│  ├─ provider.tf
+│  ├─ versions.tf
+│  └─ README.md
+└─ ansible/
+   ├─ inventories/
+   │  ├─ dev/hosts.ini
+   │  └─ production/hosts.ini
+   ├─ group_vars/
+   ├─ roles/
+   │  ├─ common/
+   │  │  ├─ tasks/
+   │  │  ├─ handlers/
+   │  │  └─ defaults/
+   │  └─ app/
+   ├─ playbooks/
+   │  ├─ site.yml
+   │  └─ deploy-app.yml
+   ├─ ansible.cfg
+   └─ README.md
+```
+
+---
+
+# 2) Terraform basics (quick examples & commands)
+
+## Provider & versions (`versions.tf`)
+
+```hcl
+terraform {
+  required_version = ">= 1.1.0"
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 4.0"
+    }
+  }
+}
+```
+
+## Provider + backend example (`provider.tf` + `backend.tf` for env)
+
+`provider.tf`
+
+```hcl
+provider "aws" {
+  region = var.region
+}
+```
+
+`envs/dev/backend.tf`
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket         = "my-org-terraform-state"
+    key            = "dev/vpc/terraform.tfstate"
+    region         = "ap-south-1"
+    dynamodb_table = "terraform-locks"
+    encrypt        = true
+  }
+}
+```
+
+> DynamoDB table is used for state locking.
+
+## Simple resource (`main.tf`)
+
+```hcl
+resource "aws_vpc" "main" {
+  cidr_block = var.vpc_cidr
+  tags = {
+    Name = "dev-main-vpc"
+    Env  = "dev"
+  }
+}
+```
+
+## Variables & outputs
+
+`variables.tf`:
+
+```hcl
+variable "region" { type = string }
+variable "vpc_cidr" { type = string, default = "10.0.0.0/16" }
+```
+
+`outputs.tf`:
+
+```hcl
+output "vpc_id" {
+  value = aws_vpc.main.id
+}
+```
+
+## Important Terraform commands
+
+```
+terraform init
+terraform fmt
+terraform validate
+terraform plan -out=tfplan
+terraform apply "tfplan"
+terraform show -json tfplan > plan.json
+```
+
+---
+
+# 3) State management (best practices + patterns)
+
+**Remote state**
+
+* Use S3 (or equivalent) + DynamoDB locking (or remote backends the cloud provider offers) to prevent concurrent writes.
+* Keep one state per environment or per logical unit (VPC, network, DB) — avoid one giant state for everything.
+
+**Workspaces vs Per-Environment State**
+
+* Prefer separate directories (env folder) or separate backends per environment. Workspaces are OK for simple setups but can be risky if you rely on conditional logic.
+
+**State access & security**
+
+* Limit who can read/write state. Treat state as sensitive (it contains resource IDs, sometimes credentials).
+* Enable server-side encryption & versioning for S3, enable access logging.
+
+**State locking & recovery**
+
+* DynamoDB prevents concurrent changes. Have documented recovery steps for manual lock removal (only after confirming no active operations).
+
+**State migration**
+
+* Use `terraform state mv` / `state pull`/`push` for migrations. Prefer `terraform init -reconfigure` when changing backend.
+
+**Small states encourage safety**
+
+* Split state by team/service to reduce blast radius & enable parallel work.
+
+---
+
+# 4) Ansible basics (playbook example + recommended patterns)
+
+## `ansible.cfg` (essential bits)
+
+```ini
+[defaults]
+inventory = inventories/dev/hosts.ini
+roles_path = roles
+host_key_checking = False
+forks = 20
+```
+
+## Inventory (static example) `inventories/dev/hosts.ini`
+
+```
+[web]
+10.0.1.10
+
+[db]
+10.0.2.10
+```
+
+## Simple playbook (`playbooks/site.yml`)
+
+```yaml
+- name: Configure all hosts
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Deploy app to web servers
+  hosts: web
+  become: true
+  roles:
+    - app
+```
+
+## Role task example (`roles/app/tasks/main.yml`)
+
+```yaml
+- name: Ensure app directory exists
+  file:
+    path: /opt/myapp
+    state: directory
+    owner: app
+    group: app
+    mode: '0755'
+
+- name: Copy application artifact
+  copy:
+    src: files/myapp.tar.gz
+    dest: /opt/myapp/
+
+- name: Extract artifact
+  unarchive:
+    src: /opt/myapp/myapp.tar.gz
+    dest: /opt/myapp/
+    remote_src: yes
+
+- name: Restart app service
+  systemd:
+    name: myapp
+    state: restarted
+    enabled: yes
+  notify: restart myapp
+```
+
+`roles/app/handlers/main.yml`
+
+```yaml
+- name: restart myapp
+  systemd:
+    name: myapp
+    state: restarted
+```
+
+## Running Ansible
+
+```
+ansible-playbook playbooks/site.yml -i inventories/dev/hosts.ini --limit web
+```
+
+---
+
+# 5) Integrating Terraform + Ansible
+
+Typical flow:
+
+1. Terraform provisions infra (VPC, subnets, EC2, security groups, load balancers).
+2. Terraform outputs host IPs / inventory data.
+3. Ansible uses those outputs as inventory (static file or dynamic inventory plugin) and configures machines.
+
+**Methods to pass outputs to Ansible**
+
+* `terraform output -json > tf_outputs.json` then generate an inventory file (script) from JSON.
+* Use Terraform `local-exec` provisioner to call an inventory templating script (not recommended for long-term infra mgmt — better to separate tasks).
+* Use dynamic inventory plugins (e.g., `aws_ec2` inventory plugin) — recommended for cloud.
+
+**Example: generate an inventory**
+
+```bash
+terraform output -json > /tmp/tf_out.json
+python scripts/tf_to_ansible_inventory.py /tmp/tf_out.json > inventories/dev/hosts.ini
+ansible-playbook -i inventories/dev/hosts.ini playbooks/site.yml
+```
+
+---
+
+# 6) Security & secrets management
+
+* **Never store secrets in plain text in Git.**
+* Use **HashiCorp Vault**, AWS Secrets Manager, AWS SSM Parameter Store, or Ansible Vault.
+
+  * For Terraform: use `vault` provider or `aws_secretsmanager_secret_version` data sources.
+  * For Ansible: `ansible-vault` for playbook files/vars, or pull secrets at runtime from Vault/SSM.
+* Limit IAM role permissions (least privilege). Use different IAM roles per environment.
+* Rotate credentials and use short-lived credentials where possible.
+
+---
+
+# 7) Testing & validation
+
+**Terraform**
+
+* `terraform fmt` and `terraform validate` as pre-commit or CI checks.
+* Use **tflint**, **checkov**, or **terraform-compliance** for policy checks.
+* For deeper tests: **Terratest** (Go) or kitchen-terraform.
+
+**Ansible**
+
+* Use **molecule** for role/unit testing (with Docker or cloud instances).
+* Use **ansible-lint** to keep playbooks clean.
+
+**CI integration**
+
+* Run `terraform init` + `terraform plan` in CI on PRs; post plan result as comment. Keep `apply` restricted (manual approval or gated CI job).
+* Run Ansible in pipelines for image builds or post-provisioning with careful secrets handling.
+
+---
+
+# 8) Recommended best practices (concise checklist)
+
+**Terraform**
+
+* Split modules by responsibility (vpc, cluster, db).
+* Keep modules versioned and small.
+* Remote state with locking (S3 + DynamoDB or cloud equivalent).
+* Use `terraform fmt`, `validate`, `plan -out=...`, and require review before `apply`.
+* Avoid embedding secrets in state/variables — use data sources to fetch secrets.
+* Use input variables for environment differences, not `if` spaghetti.
+
+**Ansible**
+
+* Use roles, not monolithic playbooks.
+* Keep idempotency in tasks (use `creates`, `when`, `become` correctly).
+* Use `ansible-vault` or external secret backend.
+* Use group_vars/host_vars for per-environment configuration.
+* Use dynamic inventory for cloud instances.
+
+**Collaboration & Git**
+
+* Use branch + PR workflows, require reviews for infra changes.
+* Run automated `terraform plan` on PR; store plans as artifacts for auditors.
+* Lock critical branches (main/prod).
+
+**Observability & drift**
+
+* Run periodic `terraform plan` (or drift detection tools) to detect drift.
+* Prefer immutable infrastructure: rebuild rather than patch where feasible.
+* Log all infrastructure changes (CI logs, apply user, timestamp).
+
+---
+
+# 9) Example: Terraform backend + IAM policy (short)
+
+**DynamoDB lock table IAM** (minimal IAM snippet for the CI user)
+
+```json
+{
+  "Version":"2012-10-17",
+  "Statement":[
+    {
+      "Effect":"Allow",
+      "Action":[
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource":"arn:aws:dynamodb:ap-south-1:123456789012:table/terraform-locks"
+    },
+    {
+      "Effect":"Allow",
+      "Action":[
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:ListBucket"
+      ],
+      "Resource":[
+        "arn:aws:s3:::my-org-terraform-state",
+        "arn:aws:s3:::my-org-terraform-state/*"
+      ]
+    }
+  ]
+}
+```
+
+---
+
+# 10) Example GitHub Actions snippets (very short)
+
+**Terraform plan step (CI)**
+
+```yaml
+- name: Terraform Init
+  run: terraform init -backend-config="bucket=${{ secrets.S3_BUCKET }}" ...
+- name: Terraform Plan
+  run: terraform plan -out=tfplan
+- name: Save Plan
+  uses: actions/upload-artifact@v3
+  with:
+    name: tfplan
+    path: tfplan
+```
+
+**Ansible deploy step**
+
+```yaml
+- name: Generate inventory from terraform output
+  run: terraform output -json > tf_out.json && python scripts/tf_to_inventory.py tf_out.json > hosts.ini
+- name: Run ansible
+  run: ansible-playbook -i hosts.ini playbooks/site.yml --vault-password-file ${{ secrets.VAULT_PASS }}
+```
+
+---
+
+# 11) Common pitfalls & how to avoid them
+
+* **Big monolithic state** → split states.
+* **Hard-coded secrets** → use secret managers.
+* **No locking** → use DynamoDB or provider-managed locks.
+* **Mixing orchestration** (Terraform changing config on instances frequently) → use Terraform for infra, Ansible for configuration; avoid heavy overlap.
+* **Applying directly on prod without review** → require PR + plan in CI and approvals.
+* **Not testing modules** → validate modules with unit tests or CI linting.
+
+---
+
+# 12) Short checklist to start (copy-paste)
+
+1. Create `terraform/` with `provider.tf`, `versions.tf`.
+2. Create `envs/dev/backend.tf` pointing to S3 + DynamoDB.
+3. Create small `modules/` (vpc, compute).
+4. Add `ansible/` with `roles/common` and `roles/app`.
+5. Wire terraform outputs to generate Ansible inventory.
+6. Add CI pipelines: plan on PR, apply on main with approvals.
+7. Add secrets manager & vault integration.
+8. Add linting: `tflint`, `ansible-lint`, and `terraform fmt` pre-commit hooks.
+
